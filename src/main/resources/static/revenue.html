@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>SQL Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+        h2 {
+            text-align: center;
+            color: #333;
+        }
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            margin: 20px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #aaa;
+            padding: 8px 12px;
+            text-align: center;
+        }
+        th {
+            background-color: #4CAF50;
+            color: white;
+        }
+        canvas {
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>Daily Revenue</h2>
+    <canvas id="dailyChart" height="200"></canvas>
+    <table id="daily-table">
+        <thead>
+        <tr>
+            <th>Order Date</th>
+            <th>Daily Revenue</th>
+            <th>Running Total</th>
+        </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+
+    <h2>Monthly Revenue</h2>
+    <canvas id="monthlyChart" height="200"></canvas>
+    <table id="monthly-table">
+        <thead>
+        <tr>
+            <th>Month</th>
+            <th>Monthly Revenue</th>
+            <th>Running Total</th>
+        </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+    async function fetchData() {
+        // Daily Revenue
+        let dailyRes = await fetch('/api/revenue/daily');
+        let dailyData = await dailyRes.json();
+        let dailyTable = document.querySelector('#daily-table tbody');
+        let dailyLabels = [];
+        let dailyRevenue = [];
+        let dailyRunning = [];
+        dailyData.forEach(row => {
+            dailyLabels.push(row.order_date);
+            dailyRevenue.push(row.daily_revenue);
+            dailyRunning.push(row.running_total);
+            let tr = document.createElement('tr');
+            tr.innerHTML = `<td>${row.order_date}</td>
+                                <td>${row.daily_revenue}</td>
+                                <td>${row.running_total}</td>`;
+            dailyTable.appendChild(tr);
+        });
+
+        // Daily Chart
+        new Chart(document.getElementById('dailyChart').getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: dailyLabels,
+                datasets: [
+                    {
+                        label: 'Daily Revenue',
+                        data: dailyRevenue,
+                        borderColor: '#4CAF50',
+                        backgroundColor: 'rgba(76, 175, 80, 0.2)',
+                        fill: true,
+                    },
+                    {
+                        label: 'Running Total',
+                        data: dailyRunning,
+                        borderColor: '#FF5722',
+                        backgroundColor: 'rgba(255, 87, 34, 0.2)',
+                        fill: true,
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+
+        // Monthly Revenue
+        let monthlyRes = await fetch('/api/revenue/monthly');
+        let monthlyData = await monthlyRes.json();
+        let monthlyTable = document.querySelector('#monthly-table tbody');
+        let monthlyLabels = [];
+        let monthlyRevenue = [];
+        let monthlyRunning = [];
+        monthlyData.forEach(row => {
+            monthlyLabels.push(row.month);
+            monthlyRevenue.push(row.monthly_revenue);
+            monthlyRunning.push(row.running_total);
+            let tr = document.createElement('tr');
+            tr.innerHTML = `<td>${row.month}</td>
+                                <td>${row.monthly_revenue}</td>
+                                <td>${row.running_total}</td>`;
+            monthlyTable.appendChild(tr);
+        });
+
+        // Monthly Chart
+        new Chart(document.getElementById('monthlyChart').getContext('2d'), {
+            type: 'bar',
+            data: {
+                labels: monthlyLabels,
+                datasets: [
+                    {
+                        label: 'Monthly Revenue',
+                        data: monthlyRevenue,
+                        backgroundColor: '#4CAF50',
+                    },
+                    {
+                        label: 'Running Total',
+                        data: monthlyRunning,
+                        backgroundColor: '#FF5722',
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { position: 'top' } }
+            }
+        });
+    }
+
+    fetchData();
+</script>
+</body>
+</html>
